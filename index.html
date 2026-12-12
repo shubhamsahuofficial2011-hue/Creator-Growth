@@ -7348,7 +7348,58 @@ initAppUI().catch(function(e) {
     state = JSON.parse(JSON.stringify(defaultState));
     initAppUI();
   } catch (e2) {}
-});
+});(function () {
+  function handleCreatorGrowthOAuthUrl(urlStr) {
+    if (!urlStr || !String(urlStr).startsWith('creatorgrowth://oauth')) return;
+    try {
+      const parsed = new URL(urlStr);
+      const token = parsed.searchParams.get('access_token');
+      const error = parsed.searchParams.get('error');
+
+      if (error) {
+        console.error('OAuth callback error:', error);
+        if (typeof showToast === 'function') showToast('OAuth error: ' + error);
+        return;
+      }
+
+      if (token) {
+        if (typeof oauthAccessToken !== 'undefined') {
+          oauthAccessToken = token;
+        }
+        try { localStorage.setItem('oauthAccessToken', token); } catch (e) {}
+        if (typeof consumeIncomingOAuthToken === 'function') {
+          consumeIncomingOAuthToken(urlStr);
+        } else if (typeof syncYouTubeNow === 'function') {
+          syncYouTubeNow();
+        }
+      }
+    } catch (err) {
+      console.error('Failed to handle OAuth deep link URL:', err);
+    }
+  }
+
+  const capApp =
+    window.Capacitor &&
+    window.Capacitor.Plugins &&
+    window.Capacitor.Plugins.App;
+
+  if (capApp && typeof capApp.addListener === 'function') {
+    capApp.addListener('appUrlOpen', function (event) {
+      if (event && event.url) {
+        handleCreatorGrowthOAuthUrl(event.url);
+      }
+    });
+
+    if (typeof capApp.getLaunchUrl === 'function') {
+      capApp.getLaunchUrl().then(function (res) {
+        if (res && res.url) {
+          handleCreatorGrowthOAuthUrl(res.url);
+        }
+      });
+    }
+  }
+})();
+  
 </script>
 </body>
 </html>
