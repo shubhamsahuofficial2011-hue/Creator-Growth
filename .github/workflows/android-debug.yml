@@ -44,24 +44,24 @@ jobs:
 
       - name: Configure OAuth Deep Link in AndroidManifest
         run: |
-          python3 -c '
+          python3 - << 'EOF'
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           xml = p.read_text(encoding="utf-8")
-          intent_filter = """
+          intent_filter = '''
         <intent-filter>
           <action android:name="android.intent.action.VIEW" />
           <category android:name="android.intent.category.DEFAULT" />
           <category android:name="android.intent.category.BROWSABLE" />
           <data android:scheme="creatorgrowth" android:host="oauth" />
-        </intent-filter>"""
+        </intent-filter>'''
           if "creatorgrowth" not in xml:
               marker = "</activity>"
               idx = xml.find(marker)
               assert idx != -1, "No </activity> found in AndroidManifest.xml"
               xml = xml[:idx] + intent_filter + "\n      " + xml[idx:]
               p.write_text(xml, encoding="utf-8")
-          '
+          EOF
 
       - name: Build Debug APK
         run: |
