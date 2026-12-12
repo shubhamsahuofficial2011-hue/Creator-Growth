@@ -44,24 +44,7 @@ jobs:
 
       - name: Configure OAuth Deep Link in AndroidManifest
         run: |
-          python3 - << 'EOF'
-          from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          xml = p.read_text(encoding="utf-8")
-          intent_filter = '''
-        <intent-filter>
-          <action android:name="android.intent.action.VIEW" />
-          <category android:name="android.intent.category.DEFAULT" />
-          <category android:name="android.intent.category.BROWSABLE" />
-          <data android:scheme="creatorgrowth" android:host="oauth" />
-        </intent-filter>'''
-          if "creatorgrowth" not in xml:
-              marker = "</activity>"
-              idx = xml.find(marker)
-              assert idx != -1, "No </activity> found in AndroidManifest.xml"
-              xml = xml[:idx] + intent_filter + "\n      " + xml[idx:]
-              p.write_text(xml, encoding="utf-8")
-          EOF
+          python3 -c 'import base64, pathlib; p = pathlib.Path("android/app/src/main/AndroidManifest.xml"); xml = p.read_text(encoding="utf-8"); block = base64.b64decode("CiAgICAgICAgPGludGVudC1maWx0ZXI+CiAgICAgICAgICA8YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLlZJRVciIC8+CiAgICAgICAgICA8Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5ERUZBVUxUIiAvPgogICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuQlJPV1NBQkxFIiAvPgogICAgICAgICAgPGRhdGEgYW5kcm9pZDpzY2hlbWU9ImNyZWF0b3Jncm93dGgiIGFuZHJvaWQ6aG9zdD0ib2F1dGgiIC8+CiAgICAgICAgPC9pbnRlbnQtZmlsdGVyPg==").decode("utf-8"); idx = xml.find("</activity>"); assert idx != -1; p.write_text(xml[:idx] + block + "\n      " + xml[idx:], encoding="utf-8") if "creatorgrowth" not in xml else None'
 
       - name: Build Debug APK
         run: |
