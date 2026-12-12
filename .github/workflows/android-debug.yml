@@ -42,6 +42,27 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Configure OAuth Deep Link in AndroidManifest
+        run: |
+          python3 -c '
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          xml = p.read_text(encoding="utf-8")
+          intent_filter = """
+        <intent-filter>
+          <action android:name="android.intent.action.VIEW" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <category android:name="android.intent.category.BROWSABLE" />
+          <data android:scheme="creatorgrowth" android:host="oauth" />
+        </intent-filter>"""
+          if "creatorgrowth" not in xml:
+              marker = "</activity>"
+              idx = xml.find(marker)
+              assert idx != -1, "No </activity> found in AndroidManifest.xml"
+              xml = xml[:idx] + intent_filter + "\n      " + xml[idx:]
+              p.write_text(xml, encoding="utf-8")
+          '
+
       - name: Build Debug APK
         run: |
           echo "configurations.all { resolutionStrategy { force 'androidx.browser:browser:1.8.0' } }" >> android/app/build.gradle
@@ -54,3 +75,4 @@ jobs:
         with:
           name: Creator-Growth-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
