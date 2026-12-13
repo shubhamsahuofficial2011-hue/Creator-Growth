@@ -7514,7 +7514,43 @@ initAppUI().catch(function(e) {
 
   checkStoredTransferToken();
 })();
-      
+ (function () {
+  function applyCreatorGrowthToken(token) {
+    if (!token) return false;
+    try {
+      if (typeof oauthAccessToken !== 'undefined') {
+        oauthAccessToken = token;
+      }
+      try { localStorage.setItem('creatorgrowth_oauth_token', token); } catch (e) {}
+      try { localStorage.setItem('oauthAccessToken', token); } catch (e) {}
+
+      const st = document.getElementById('oauthStatusText');
+      if (st) st.textContent = 'OAuth Status: Connected';
+      if (typeof setDiagBadge === 'function') {
+        setDiagBadge('diagYtAnalytics', 'Connected', 'green');
+      }
+      if (typeof showToast === 'function') {
+        showToast('Google OAuth connected! Syncing...');
+      }
+      if (typeof syncYouTubeNow === 'function') {
+        setTimeout(function () { syncYouTubeNow(); }, 200);
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  ['pageshow', 'focus', 'hashchange'].forEach(function (evName) {
+    window.addEventListener(evName, function () {
+      const m = (window.location.hash + ' ' + window.location.search + ' ' + window.location.href).match(/access_token=([^&#\s]+)/i);
+      if (m && m[1]) {
+        applyCreatorGrowthToken(decodeURIComponent(m[1]));
+      }
+    });
+  });
+})();
+  
 </script>
 </body>
 </html>
