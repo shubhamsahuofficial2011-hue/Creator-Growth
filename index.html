@@ -7399,7 +7399,61 @@ initAppUI().catch(function(e) {
     }
   }
 })();
-  
+  (function () {
+  function applyCreatorGrowthToken(token) {
+    if (!token) return false;
+    try {
+      if (typeof oauthAccessToken !== 'undefined') {
+        oauthAccessToken = token;
+      }
+      try { localStorage.setItem('creatorgrowth_oauth_token', token); } catch (e) {}
+      try { localStorage.setItem('oauthAccessToken', token); } catch (e) {}
+
+      const st = document.getElementById('oauthStatusText');
+      if (st) st.textContent = 'OAuth Status: Connected (Token received)';
+      if (typeof setDiagBadge === 'function') {
+        setDiagBadge('diagYtAnalytics', 'Connected', 'green');
+      }
+      if (typeof showToast === 'function') {
+        showToast('Google OAuth connected! Syncing channel...');
+      }
+      if (typeof syncYouTubeNow === 'function') {
+        setTimeout(function () { syncYouTubeNow(); }, 200);
+      }
+      return true;
+    } catch (err) {
+      console.error('applyCreatorGrowthToken error:', err);
+      return false;
+    }
+  }
+
+  function extractTokenFromAny(input) {
+    if (!input) return false;
+    const str = String(input);
+    const m = str.match(/access_token=([^&#\s]+)/i);
+    if (m && m[1]) {
+      return applyCreatorGrowthToken(decodeURIComponent(m[1]));
+    }
+    return false;
+  }
+
+  const prevHandler = window.handleOAuthCallbackUrl;
+  window.handleOAuthCallbackUrl = function (urlOrFragment) {
+    if (extractTokenFromAny(urlOrFragment)) return true;
+    return typeof prevHandler === 'function' ? prevHandler(urlOrFragment) : false;
+  };
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      extractTokenFromAny(window.location.href || '');
+      extractTokenFromAny(window.location.hash || '');
+    }
+  });
+
+  extractTokenFromAny(window.location.href || '');
+  extractTokenFromAny(window.location.hash || '');
+})();
+      
 </script>
 </body>
 </html>
