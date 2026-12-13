@@ -28,7 +28,8 @@ jobs:
           if [ ! -f "package.json" ]; then
             npm init -y
           fi
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app @capacitor/browser @capacitor/assets
+          npm uninstall @capacitor/app >/dev/null 2>&1 || true
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/browser @capacitor/assets
           if [ -f "index.html" ] && [ -d "www" ]; then
             cp -f index.html www/index.html
           fi
