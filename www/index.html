@@ -7453,7 +7453,68 @@ initAppUI().catch(function(e) {
   extractTokenFromAny(window.location.href || '');
   extractTokenFromAny(window.location.hash || '');
 })();
-  
+  (function () {
+  function applyCgToken(tok) {
+    if (!tok) return false;
+    try {
+      if (typeof oauthAccessToken !== 'undefined') oauthAccessToken = tok;
+      try { localStorage.setItem('oauthAccessToken', tok); } catch (e) {}
+      try { localStorage.setItem('creatorgrowth_oauth_token', tok); } catch (e) {}
+
+      const st = document.getElementById('oauthStatusText');
+      if (st) st.textContent = 'OAuth Status: Connected';
+      if (typeof setDiagBadge === 'function') setDiagBadge('diagYtAnalytics', 'Connected', 'green');
+      if (typeof showToast === 'function') showToast('Google OAuth connected! Syncing...');
+      if (typeof syncYouTubeNow === 'function') {
+        setTimeout(function () { syncYouTubeNow(); }, 200);
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function checkStoredTransferToken() {
+    try {
+      const raw = localStorage.getItem('cg_oauth_token_transfer');
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      if (obj && obj.token && (Date.now() - (obj.ts || 0) < 120000)) {
+        localStorage.removeItem('cg_oauth_token_transfer');
+        return applyCgToken(obj.token);
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'cg_oauth_token_transfer' && ev.newValue) {
+      checkStoredTransferToken();
+    }
+  });
+
+  window.addEventListener('message', function (ev) {
+    if (ev.data && ev.data.type === 'CG_OAUTH_TOKEN' && ev.data.access_token) {
+      applyCgToken(ev.data.access_token);
+    }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      checkStoredTransferToken();
+    }
+  });
+
+  const prevFn = window.handleOAuthCallbackUrl;
+  window.handleOAuthCallbackUrl = function (urlOrFrag) {
+    const m = String(urlOrFrag || '').match(/access_token=([^&#\s]+)/i);
+    if (m && m[1]) return applyCgToken(decodeURIComponent(m[1]));
+    return typeof prevFn === 'function' ? prevFn(urlOrFrag) : false;
+  };
+
+  checkStoredTransferToken();
+})();
+      
 </script>
 </body>
 </html>
