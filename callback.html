@@ -16,11 +16,8 @@
 
   <script>
     (function () {
-      const hashStr = window.location.hash ? window.location.hash.slice(1) : '';
-      const searchStr = window.location.search ? window.location.search.slice(1) : '';
-      const hashParams = new URLSearchParams(hashStr);
-      const queryParams = new URLSearchParams(searchStr);
-
+      const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      const queryParams = new URLSearchParams((window.location.search || '').replace(/^\?/, ''));
       const token = hashParams.get('access_token') || queryParams.get('access_token') || '';
       const error = hashParams.get('error') || queryParams.get('error') || '';
 
@@ -29,6 +26,17 @@
         targetUrl += '?error=' + encodeURIComponent(error);
         document.getElementById('statusMsg').textContent = 'OAuth Error: ' + error;
       } else if (token) {
+        try {
+          localStorage.setItem('cg_oauth_token_transfer', JSON.stringify({ token: token, ts: Date.now() }));
+          localStorage.setItem('oauthAccessToken', token);
+        } catch (e) {}
+
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({ type: 'CG_OAUTH_TOKEN', access_token: token }, '*');
+          }
+        } catch (e) {}
+
         targetUrl += '?access_token=' + encodeURIComponent(token) + '#access_token=' + encodeURIComponent(token);
         document.getElementById('statusMsg').textContent = 'Token received. Opening app...';
       } else {
