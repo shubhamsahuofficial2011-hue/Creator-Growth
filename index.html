@@ -7551,6 +7551,109 @@ initAppUI().catch(function(e) {
   });
 })();
   
+</script><script>
+(function () {
+  var lastAppliedToken = '';
+
+  function closeCapBrowser() {
+    try {
+      var br = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+      if (br && typeof br.close === 'function') br.close();
+    } catch (e) {}
+  }
+
+  function processOAuthUrl(rawUrl) {
+    if (!rawUrl) return false;
+    var str = String(rawUrl);
+
+    var errMatch = str.match(/[?&#]error=([^&#\s]+)/i);
+    if (errMatch && errMatch[1]) {
+      closeCapBrowser();
+      if (typeof showToast === 'function') {
+        showToast('OAuth error: ' + decodeURIComponent(errMatch[1]));
+      }
+      return true;
+    }
+
+    var tokMatch = str.match(/access_token=([^&#\s]+)/i);
+    if (!tokMatch || !tokMatch[1]) return false;
+
+    var token = decodeURIComponent(tokMatch[1]);
+    if (!token || token === lastAppliedToken) return true;
+    lastAppliedToken = token;
+
+    var expMatch = str.match(/expires_in=([^&#\s]+)/i);
+    var expiresIn = (expMatch && expMatch[1]) ? decodeURIComponent(expMatch[1]) : '3600';
+    var hashPayload = '#access_token=' + encodeURIComponent(token) + '&expires_in=' + encodeURIComponent(expiresIn) + '&token_type=Bearer';
+
+    closeCapBrowser();
+
+    try {
+      if (typeof oauthAccessToken !== 'undefined') oauthAccessToken = token;
+    } catch (e) {}
+    try { localStorage.setItem('oauthAccessToken', token); } catch (e) {}
+    try { localStorage.setItem('creatorgrowth_oauth_token', token); } catch (e) {}
+
+    var consumed = false;
+    try {
+      if (typeof consumeIncomingOAuthToken === 'function') {
+        consumed = !!consumeIncomingOAuthToken(hashPayload);
+      }
+    } catch (e) {}
+
+    if (!consumed) {
+      try {
+        window.location.hash = hashPayload;
+      } catch (e) {}
+    }
+
+    try {
+      var st = document.getElementById('oauthStatusText');
+      if (st) st.textContent = 'OAuth Status: Connected';
+      if (typeof setDiagBadge === 'function') {
+        setDiagBadge('diagYtAnalytics', 'Connected', 'green');
+      }
+      if (typeof showToast === 'function') {
+        showToast('Google OAuth connected! Syncing...');
+      }
+      if (typeof syncYouTubeNow === 'function') {
+        setTimeout(function () { syncYouTubeNow(); }, 350);
+      }
+    } catch (e) {}
+
+    return true;
+  }
+
+  window.handleOAuthCallbackUrl = function (url) {
+    return processOAuthUrl(url);
+  };
+
+  var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (capApp && typeof capApp.addListener === 'function') {
+    capApp.addListener('appUrlOpen', function (event) {
+      if (event && event.url) processOAuthUrl(event.url);
+    });
+    if (typeof capApp.getLaunchUrl === 'function') {
+      capApp.getLaunchUrl().then(function (res) {
+        if (res && res.url) processOAuthUrl(res.url);
+      }).catch(function () {});
+    }
+  }
+
+  if (window.__CG_PENDING_OAUTH_URL) {
+    processOAuthUrl(window.__CG_PENDING_OAUTH_URL);
+  }
+
+  var checks = 0;
+  var timer = setInterval(function () {
+    checks++;
+    if (window.__CG_PENDING_OAUTH_URL) {
+      processOAuthUrl(window.__CG_PENDING_OAUTH_URL);
+    }
+    if (checks >= 12) clearInterval(timer);
+  }, 500);
+})();
 </script>
+  
 </body>
 </html>
