@@ -1,33 +1,47 @@
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OAuth Callback</title>
-  </head>
-  <body>
-    <p>Redirecting back to Creator Growth...</p>
-    <script>
-      (function () {
-        const hash = window.location.hash.startsWith('#')
-          ? window.location.hash.slice(1)
-          : window.location.hash;
-        const params = new URLSearchParams(hash);
-        const accessToken = params.get('access_token');
-        const expiresIn = params.get('expires_in') || '3600';
-        const error = params.get('error');
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redirecting to Creator Growth...</title>
+  <style>
+    body { font-family: sans-serif; background: #0f0f0f; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; padding: 20px; text-align: center; }
+    a { display: inline-block; margin-top: 16px; padding: 12px 18px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h3>Redirecting back to Creator Growth...</h3>
+  <p id="statusMsg">Completing Google OAuth sign-in...</p>
+  <a id="deepLinkBtn" href="creatorgrowth://oauth">Open Creator Growth</a>
 
-        let targetUrl = 'creatorgrowth://oauth';
-        if (accessToken) {
-          targetUrl +=
-            `?access_token=${encodeURIComponent(accessToken)}` +
-            `&expires_in=${encodeURIComponent(expiresIn)}`;
-        } else if (error) {
-          targetUrl += `?error=${encodeURIComponent(error)}`;
-        }
+  <script>
+    (function () {
+      const hashStr = window.location.hash ? window.location.hash.slice(1) : '';
+      const searchStr = window.location.search ? window.location.search.slice(1) : '';
+      const hashParams = new URLSearchParams(hashStr);
+      const queryParams = new URLSearchParams(searchStr);
 
-        window.location.replace(targetUrl);
-      })();
-    </script>
-  </body>
+      const token = hashParams.get('access_token') || queryParams.get('access_token') || '';
+      const error = hashParams.get('error') || queryParams.get('error') || '';
+
+      let targetUrl = 'creatorgrowth://oauth';
+      if (error) {
+        targetUrl += '?error=' + encodeURIComponent(error);
+        document.getElementById('statusMsg').textContent = 'OAuth Error: ' + error;
+      } else if (token) {
+        targetUrl += '?access_token=' + encodeURIComponent(token) + '#access_token=' + encodeURIComponent(token);
+        document.getElementById('statusMsg').textContent = 'Token received. Opening app...';
+      } else {
+        document.getElementById('statusMsg').textContent = 'No token found in URL. Tap below to return to app.';
+      }
+
+      const btn = document.getElementById('deepLinkBtn');
+      btn.href = targetUrl;
+
+      setTimeout(function () {
+        window.location.href = targetUrl;
+      }, 150);
+    })();
+  </script>
+</body>
 </html>
